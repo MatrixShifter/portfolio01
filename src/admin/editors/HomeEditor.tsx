@@ -36,11 +36,15 @@ export const HomeEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     supabase
       .from('home_content')
       .select('*')
+      .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle()
       .then(({ data, error: fetchError }) => {
@@ -73,43 +77,62 @@ export const HomeEditor: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
+
+    const payload = {
+      eyebrow: form.eyebrow.trim(),
+      headline_prefix: form.headline_prefix.trim(),
+      headline_highlight: form.headline_highlight.trim(),
+      description: form.description.trim(),
+      primary_cta_label: form.primary_cta_label.trim(),
+      primary_cta_url: form.primary_cta_url.trim(),
+      secondary_cta_label: form.secondary_cta_label.trim(),
+      secondary_cta_url: form.secondary_cta_url.trim(),
+      scroll_label: form.scroll_label.trim() || 'Scroll to explore',
+      availability_label: form.availability_label.trim() || null,
+      status: form.status,
+    };
+
+    if (!payload.eyebrow || !payload.headline_prefix || !payload.headline_highlight || !payload.description) {
+      setError('Eyebrow, headline, and description are required.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setSuccess(null);
 
-    const payload = {
-      ...form,
-      availability_label: form.availability_label.trim() || null,
-    };
+    try {
+      const query = rowId
+        ? supabase
+            .from('home_content')
+            .update(payload)
+            .eq('id', rowId)
+            .select('*')
+            .single()
+        : supabase.from('home_content').insert(payload).select('*').single();
 
-    const query = rowId
-      ? supabase
-          .from('home_content')
-          .update(payload)
-          .eq('id', rowId)
-          .select('*')
-          .single()
-      : supabase.from('home_content').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save Home content.');
+        return;
+      }
 
-    const { data, error: saveError } = await query;
-    setSaving(false);
-
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save Home content.');
-      return;
+      const saved = data as HomeContentRow;
+      setRowId(saved.id);
+      await logContentRevision(
+        'home_content',
+        saved.id,
+        rowId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess('Home section saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save Home content.');
+    } finally {
+      setSaving(false);
     }
-
-    const saved = data as HomeContentRow;
-    setRowId(saved.id);
-    await logContentRevision(
-      'home_content',
-      saved.id,
-      rowId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess('Home section saved.');
   };
 
   if (loading) {

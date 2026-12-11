@@ -33,6 +33,8 @@ export const NowEditor: React.FC = () => {
   const [cards, setCards] = useState<NowCardRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingMain, setSavingMain] = useState(false);
+  const [savingAct, setSavingAct] = useState(false);
+  const [savingCard, setSavingCard] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [pickerTarget, setPickerTarget] = useState<'main_logo' | 'card' | null>(
@@ -78,10 +80,18 @@ export const NowEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     Promise.all([
-      supabase.from('now_content').select('*').limit(1).maybeSingle(),
+      supabase
+        .from('now_content')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       supabase
         .from('now_activities')
         .select('*')
@@ -93,6 +103,8 @@ export const NowEditor: React.FC = () => {
     ]).then(([nowRes, actRes, cardRes]) => {
       if (!mounted) return;
       if (nowRes.error) setError(nowRes.error.message);
+      if (actRes.error) setError(actRes.error.message);
+      if (cardRes.error) setError(cardRes.error.message);
       if (nowRes.data) {
         const row = nowRes.data as NowContentRow;
         setNowId(row.id);
@@ -123,101 +135,130 @@ export const NowEditor: React.FC = () => {
 
   const handleSaveMain = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || savingMain) return;
+
+    const payload = {
+      eyebrow: mainForm.eyebrow.trim(),
+      heading_prefix: mainForm.heading_prefix.trim(),
+      heading_highlight: mainForm.heading_highlight.trim(),
+      heading_suffix: mainForm.heading_suffix.trim(),
+      subtitle: mainForm.subtitle.trim(),
+      main_focus_badge: mainForm.main_focus_badge.trim(),
+      main_focus_title: mainForm.main_focus_title.trim(),
+      main_focus_description: mainForm.main_focus_description.trim(),
+      main_focus_logo_url: mainForm.main_focus_logo_url.trim() || null,
+      main_focus_tags: parseCommaList(mainForm.tagsText),
+      main_focus_link: mainForm.main_focus_link.trim() || '#projects',
+      secondary_section_label: mainForm.secondary_section_label.trim(),
+      status: mainForm.status,
+    };
+
+    if (!payload.main_focus_title || !payload.main_focus_description) {
+      setError('Main focus title and description are required.');
+      return;
+    }
+
     setSavingMain(true);
     setError(null);
     setSuccess(null);
 
-    const payload = {
-      eyebrow: mainForm.eyebrow,
-      heading_prefix: mainForm.heading_prefix,
-      heading_highlight: mainForm.heading_highlight,
-      heading_suffix: mainForm.heading_suffix,
-      subtitle: mainForm.subtitle,
-      main_focus_badge: mainForm.main_focus_badge,
-      main_focus_title: mainForm.main_focus_title,
-      main_focus_description: mainForm.main_focus_description,
-      main_focus_logo_url: mainForm.main_focus_logo_url.trim() || null,
-      main_focus_tags: parseCommaList(mainForm.tagsText),
-      main_focus_link: mainForm.main_focus_link,
-      secondary_section_label: mainForm.secondary_section_label,
-      status: mainForm.status,
-    };
+    try {
+      const query = nowId
+        ? supabase
+            .from('now_content')
+            .update(payload)
+            .eq('id', nowId)
+            .select('*')
+            .single()
+        : supabase.from('now_content').insert(payload).select('*').single();
 
-    const query = nowId
-      ? supabase
-          .from('now_content')
-          .update(payload)
-          .eq('id', nowId)
-          .select('*')
-          .single()
-      : supabase.from('now_content').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save Now section.');
+        return;
+      }
 
-    const { data, error: saveError } = await query;
-    setSavingMain(false);
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save Now section.');
-      return;
+      const saved = data as NowContentRow;
+      setNowId(saved.id);
+      await logContentRevision(
+        'now_content',
+        saved.id,
+        nowId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess('Now section saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save Now section.');
+    } finally {
+      setSavingMain(false);
     }
-
-    const saved = data as NowContentRow;
-    setNowId(saved.id);
-    await logContentRevision(
-      'now_content',
-      saved.id,
-      nowId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess('Now section saved.');
   };
 
   const handleSaveActivity = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    setError(null);
-    setSuccess(null);
+    if (!supabase || savingAct) return;
+
     const payload = {
       ...actForm,
+      title: actForm.title.trim(),
+      description: actForm.description.trim(),
+      activity_status: actForm.activity_status.trim() || 'Ongoing',
       display_order: Number(actForm.display_order) || 1,
     };
-    const query = editingActId
-      ? supabase
-          .from('now_activities')
-          .update(payload)
-          .eq('id', editingActId)
-          .select('*')
-          .single()
-      : supabase.from('now_activities').insert(payload).select('*').single();
-    const { data, error: saveError } = await query;
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save activity.');
+
+    if (!payload.title || !payload.description) {
+      setError('Activity title and description are required.');
       return;
     }
-    const saved = data as NowActivityRow;
-    setActivities((prev) => {
-      const next = editingActId
-        ? prev.map((a) => (a.id === saved.id ? saved : a))
-        : [...prev, saved];
-      return [...next].sort((a, b) => a.display_order - b.display_order);
-    });
-    await logContentRevision(
-      'now_activities',
-      saved.id,
-      editingActId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setEditingActId(null);
-    setActForm({
-      title: '',
-      description: '',
-      icon_name: 'Code2',
-      activity_status: 'Ongoing',
-      display_order: activities.length + 1,
-      status: 'published',
-    });
-    setSuccess('Activity saved.');
+
+    setSavingAct(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const query = editingActId
+        ? supabase
+            .from('now_activities')
+            .update(payload)
+            .eq('id', editingActId)
+            .select('*')
+            .single()
+        : supabase.from('now_activities').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save activity.');
+        return;
+      }
+      const saved = data as NowActivityRow;
+      setActivities((prev) => {
+        const next = editingActId
+          ? prev.map((a) => (a.id === saved.id ? saved : a))
+          : [...prev, saved];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
+      });
+      await logContentRevision(
+        'now_activities',
+        saved.id,
+        editingActId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setEditingActId(null);
+      setActForm({
+        title: '',
+        description: '',
+        icon_name: 'Code2',
+        activity_status: 'Ongoing',
+        display_order: activities.length + (editingActId ? 1 : 2),
+        status: 'published',
+      });
+      setSuccess(editingActId ? 'Activity updated.' : 'Activity added.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save activity.');
+    } finally {
+      setSavingAct(false);
+    }
   };
 
   const handleDeleteActivity = async (act: NowActivityRow) => {
@@ -231,17 +272,28 @@ export const NowEditor: React.FC = () => {
       return;
     }
     setActivities((prev) => prev.filter((a) => a.id !== act.id));
+    if (editingActId === act.id) {
+      setEditingActId(null);
+      setActForm({
+        title: '',
+        description: '',
+        icon_name: 'Code2',
+        activity_status: 'Ongoing',
+        display_order: Math.max(1, activities.length),
+        status: 'published',
+      });
+    }
     await logContentRevision('now_activities', act.id, 'delete', act, user?.id);
+    setSuccess(`Deleted "${act.title}".`);
   };
 
   const handleSaveCard = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    setError(null);
-    setSuccess(null);
+    if (!supabase || savingCard) return;
+
     const payload = {
-      title: cardForm.title,
-      description: cardForm.description,
+      title: cardForm.title.trim(),
+      description: cardForm.description.trim(),
       icon_name: cardForm.icon_name,
       image_url: cardForm.image_url.trim() || null,
       link_url: cardForm.link_url.trim() || null,
@@ -249,45 +301,61 @@ export const NowEditor: React.FC = () => {
       display_order: Number(cardForm.display_order) || 1,
       status: cardForm.status,
     };
-    const query = editingCardId
-      ? supabase
-          .from('now_cards')
-          .update(payload)
-          .eq('id', editingCardId)
-          .select('*')
-          .single()
-      : supabase.from('now_cards').insert(payload).select('*').single();
-    const { data, error: saveError } = await query;
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save card.');
+
+    if (!payload.title || !payload.description) {
+      setError('Card title and description are required.');
       return;
     }
-    const saved = data as NowCardRow;
-    setCards((prev) => {
-      const next = editingCardId
-        ? prev.map((c) => (c.id === saved.id ? saved : c))
-        : [...prev, saved];
-      return [...next].sort((a, b) => a.display_order - b.display_order);
-    });
-    await logContentRevision(
-      'now_cards',
-      saved.id,
-      editingCardId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setEditingCardId(null);
-    setCardForm({
-      title: '',
-      description: '',
-      icon_name: 'Laptop',
-      image_url: '',
-      link_url: '',
-      is_visible: true,
-      display_order: cards.length + 1,
-      status: 'published',
-    });
-    setSuccess('Now card saved.');
+
+    setSavingCard(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const query = editingCardId
+        ? supabase
+            .from('now_cards')
+            .update(payload)
+            .eq('id', editingCardId)
+            .select('*')
+            .single()
+        : supabase.from('now_cards').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save card.');
+        return;
+      }
+      const saved = data as NowCardRow;
+      setCards((prev) => {
+        const next = editingCardId
+          ? prev.map((c) => (c.id === saved.id ? saved : c))
+          : [...prev, saved];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
+      });
+      await logContentRevision(
+        'now_cards',
+        saved.id,
+        editingCardId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setEditingCardId(null);
+      setCardForm({
+        title: '',
+        description: '',
+        icon_name: 'Laptop',
+        image_url: '',
+        link_url: '',
+        is_visible: true,
+        display_order: cards.length + (editingCardId ? 1 : 2),
+        status: 'published',
+      });
+      setSuccess(editingCardId ? 'Now card updated.' : 'Now card saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save card.');
+    } finally {
+      setSavingCard(false);
+    }
   };
 
   const handleDeleteCard = async (card: NowCardRow) => {
@@ -301,7 +369,21 @@ export const NowEditor: React.FC = () => {
       return;
     }
     setCards((prev) => prev.filter((c) => c.id !== card.id));
+    if (editingCardId === card.id) {
+      setEditingCardId(null);
+      setCardForm({
+        title: '',
+        description: '',
+        icon_name: 'Laptop',
+        image_url: '',
+        link_url: '',
+        is_visible: true,
+        display_order: Math.max(1, cards.length),
+        status: 'published',
+      });
+    }
     await logContentRevision('now_cards', card.id, 'delete', card, user?.id);
+    setSuccess(`Deleted "${card.title}".`);
   };
 
   if (loading) {
@@ -594,10 +676,11 @@ export const NowEditor: React.FC = () => {
           <div className="flex items-end">
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-zinc-200"
+              disabled={savingAct}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-zinc-200 disabled:opacity-60"
             >
-              <Plus size={13} />
-              <span>{editingActId ? 'Update' : 'Add Activity'}</span>
+              {savingAct ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+              <span>{savingAct ? 'Saving...' : editingActId ? 'Update' : 'Add Activity'}</span>
             </button>
           </div>
         </form>
@@ -727,10 +810,11 @@ export const NowEditor: React.FC = () => {
             </label>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-zinc-200"
+              disabled={savingCard}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-zinc-200 disabled:opacity-60"
             >
-              <Plus size={13} />
-              <span>{editingCardId ? 'Update' : 'Add Card'}</span>
+              {savingCard ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
+              <span>{savingCard ? 'Saving...' : editingCardId ? 'Update' : 'Add Card'}</span>
             </button>
           </div>
         </form>

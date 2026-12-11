@@ -362,6 +362,15 @@ const INITIAL_DATA: PublicCmsData = {
 const CMS_CACHE_KEY = 'cms_public_cache_v1';
 const CMS_CACHE_TTL_MS = 5 * 60 * 1000;
 
+export function invalidateCmsCache(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(CMS_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 interface CachedCmsPayload {
   timestamp: number;
   data: PublicCmsData;
@@ -436,17 +445,24 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
         nowCardsRes,
         contactRes,
       ] = await Promise.all([
-        supabase.from('site_settings').select('*').limit(1).maybeSingle(),
+        supabase
+          .from('site_settings')
+          .select('*')
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
         supabase
           .from('home_content')
           .select('*')
           .eq('status', 'published')
+          .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase
           .from('about_content')
           .select('*')
           .eq('status', 'published')
+          .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase
@@ -473,6 +489,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
           .from('now_content')
           .select('*')
           .eq('status', 'published')
+          .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
         supabase
@@ -490,6 +507,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
           .from('contact_content')
           .select('*')
           .eq('status', 'published')
+          .order('updated_at', { ascending: false })
           .limit(1)
           .maybeSingle(),
       ]);

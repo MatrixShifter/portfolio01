@@ -69,10 +69,18 @@ export const AboutEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     Promise.all([
-      supabase.from('about_content').select('*').limit(1).maybeSingle(),
+      supabase
+        .from('about_content')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
       supabase
         .from('about_cards')
         .select('*')
@@ -80,6 +88,7 @@ export const AboutEditor: React.FC = () => {
     ]).then(([aboutRes, cardsRes]) => {
       if (!mounted) return;
       if (aboutRes.error) setError(aboutRes.error.message);
+      if (cardsRes.error) setError(cardsRes.error.message);
       if (aboutRes.data) {
         const row = aboutRes.data as AboutContentRow;
         setAboutId(row.id);
@@ -116,92 +125,121 @@ export const AboutEditor: React.FC = () => {
 
   const handleSaveMain = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    setSavingMain(true);
-    setError(null);
-    setSuccess(null);
+    if (!supabase || savingMain) return;
 
     const payload = {
       ...form,
+      eyebrow: form.eyebrow.trim(),
+      heading_prefix: form.heading_prefix.trim(),
+      heading_highlight: form.heading_highlight.trim(),
+      name: form.name.trim(),
+      intro_text: form.intro_text.trim(),
       biography: form.biography.trim() || null,
       portrait_url: form.portrait_url.trim() || null,
     };
 
-    const query = aboutId
-      ? supabase
-          .from('about_content')
-          .update(payload)
-          .eq('id', aboutId)
-          .select('*')
-          .single()
-      : supabase.from('about_content').insert(payload).select('*').single();
-
-    const { data, error: saveError } = await query;
-    setSavingMain(false);
-
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save About content.');
+    if (!payload.name || !payload.intro_text) {
+      setError('Name and intro text are required.');
       return;
     }
 
-    const saved = data as AboutContentRow;
-    setAboutId(saved.id);
-    await logContentRevision(
-      'about_content',
-      saved.id,
-      aboutId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess('About section saved.');
+    setSavingMain(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const query = aboutId
+        ? supabase
+            .from('about_content')
+            .update(payload)
+            .eq('id', aboutId)
+            .select('*')
+            .single()
+        : supabase.from('about_content').insert(payload).select('*').single();
+
+      const { data, error: saveError } = await query;
+
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save About content.');
+        return;
+      }
+
+      const saved = data as AboutContentRow;
+      setAboutId(saved.id);
+      await logContentRevision(
+        'about_content',
+        saved.id,
+        aboutId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess('About section saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save About content.');
+    } finally {
+      setSavingMain(false);
+    }
   };
 
   const handleSaveCard = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || savingCard) return;
+
+    const payload = {
+      ...cardForm,
+      title: cardForm.title.trim(),
+      description: cardForm.description.trim(),
+      display_order: Number(cardForm.display_order) || 1,
+    };
+
+    if (!payload.title || !payload.description) {
+      setError('Card title and description are required.');
+      return;
+    }
+
     setSavingCard(true);
     setError(null);
     setSuccess(null);
 
-    const payload = {
-      ...cardForm,
-      display_order: Number(cardForm.display_order) || 1,
-    };
+    try {
+      const query = editingCardId
+        ? supabase
+            .from('about_cards')
+            .update(payload)
+            .eq('id', editingCardId)
+            .select('*')
+            .single()
+        : supabase.from('about_cards').insert(payload).select('*').single();
 
-    const query = editingCardId
-      ? supabase
-          .from('about_cards')
-          .update(payload)
-          .eq('id', editingCardId)
-          .select('*')
-          .single()
-      : supabase.from('about_cards').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
 
-    const { data, error: saveError } = await query;
-    setSavingCard(false);
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save About card.');
+        return;
+      }
 
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save About card.');
-      return;
+      const saved = data as AboutCardRow;
+      setCards((prev) => {
+        const next = editingCardId
+          ? prev.map((c) => (c.id === saved.id ? saved : c))
+          : [...prev, saved];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
+      });
+      await logContentRevision(
+        'about_cards',
+        saved.id,
+        editingCardId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setEditingCardId(null);
+      setCardForm({ ...EMPTY_CARD, display_order: cards.length + (editingCardId ? 1 : 2) });
+      setSuccess(editingCardId ? 'About card updated.' : 'About card added.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save About card.');
+    } finally {
+      setSavingCard(false);
     }
-
-    const saved = data as AboutCardRow;
-    setCards((prev) => {
-      const next = editingCardId
-        ? prev.map((c) => (c.id === saved.id ? saved : c))
-        : [...prev, saved];
-      return [...next].sort((a, b) => a.display_order - b.display_order);
-    });
-    await logContentRevision(
-      'about_cards',
-      saved.id,
-      editingCardId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setEditingCardId(null);
-    setCardForm({ ...EMPTY_CARD, display_order: cards.length + 1 });
-    setSuccess(editingCardId ? 'About card updated.' : 'About card added.');
   };
 
   const handleDeleteCard = async (card: AboutCardRow) => {
@@ -215,6 +253,10 @@ export const AboutEditor: React.FC = () => {
       return;
     }
     setCards((prev) => prev.filter((c) => c.id !== card.id));
+    if (editingCardId === card.id) {
+      setEditingCardId(null);
+      setCardForm({ ...EMPTY_CARD, display_order: Math.max(1, cards.length) });
+    }
     await logContentRevision('about_cards', card.id, 'delete', card, user?.id);
     setSuccess(`Deleted "${card.title}".`);
   };

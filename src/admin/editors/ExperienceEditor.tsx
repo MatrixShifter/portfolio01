@@ -56,7 +56,10 @@ export const ExperienceEditor: React.FC = () => {
   const [success, setSuccess] = useState<string | null>(null);
 
   const loadExperiences = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error: fetchError } = await supabase
       .from('experiences')
@@ -104,10 +107,7 @@ export const ExperienceEditor: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    setSaving(true);
-    setError(null);
-    setSuccess(null);
+    if (!supabase || saving) return;
 
     const payload = {
       period_label: form.period_label.trim(),
@@ -129,39 +129,53 @@ export const ExperienceEditor: React.FC = () => {
       status: form.status,
     };
 
-    const query = editingId
-      ? supabase
-          .from('experiences')
-          .update(payload)
-          .eq('id', editingId)
-          .select('*')
-          .single()
-      : supabase.from('experiences').insert(payload).select('*').single();
-
-    const { data, error: saveError } = await query;
-    setSaving(false);
-
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save experience.');
+    if (!payload.period_label || !payload.role_title || !payload.organization || !payload.description) {
+      setError('Period, role title, organization, and description are required.');
       return;
     }
 
-    const saved = data as ExperienceRow;
-    setItems((prev) => {
-      const next = editingId
-        ? prev.map((item) => (item.id === saved.id ? saved : item))
-        : [...prev, saved];
-      return [...next].sort((a, b) => a.display_order - b.display_order);
-    });
-    await logContentRevision(
-      'experiences',
-      saved.id,
-      editingId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess(editingId ? 'Experience updated.' : 'Experience created.');
-    startNew();
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const query = editingId
+        ? supabase
+            .from('experiences')
+            .update(payload)
+            .eq('id', editingId)
+            .select('*')
+            .single()
+        : supabase.from('experiences').insert(payload).select('*').single();
+
+      const { data, error: saveError } = await query;
+
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save experience.');
+        return;
+      }
+
+      const saved = data as ExperienceRow;
+      setItems((prev) => {
+        const next = editingId
+          ? prev.map((item) => (item.id === saved.id ? saved : item))
+          : [...prev, saved];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
+      });
+      await logContentRevision(
+        'experiences',
+        saved.id,
+        editingId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess(editingId ? 'Experience updated.' : 'Experience created.');
+      startNew();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save experience.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (row: ExperienceRow) => {

@@ -36,11 +36,15 @@ export const ContactEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     supabase
       .from('contact_content')
       .select('*')
+      .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle()
       .then(({ data, error: fetchError }) => {
@@ -73,38 +77,62 @@ export const ContactEditor: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
+
+    const payload = {
+      eyebrow: form.eyebrow.trim(),
+      heading_prefix: form.heading_prefix.trim(),
+      heading_highlight: form.heading_highlight.trim(),
+      description: form.description.trim(),
+      card1_title: form.card1_title.trim(),
+      card1_description: form.card1_description.trim(),
+      card2_title: form.card2_title.trim(),
+      card2_description: form.card2_description.trim(),
+      form_heading: form.form_heading.trim(),
+      submit_button_label: form.submit_button_label.trim(),
+      status: form.status,
+    };
+
+    if (!payload.eyebrow || !payload.heading_prefix || !payload.description) {
+      setError('Eyebrow, heading prefix, and description are required.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setSuccess(null);
 
-    const query = rowId
-      ? supabase
-          .from('contact_content')
-          .update(form)
-          .eq('id', rowId)
-          .select('*')
-          .single()
-      : supabase.from('contact_content').insert(form).select('*').single();
+    try {
+      const query = rowId
+        ? supabase
+            .from('contact_content')
+            .update(payload)
+            .eq('id', rowId)
+            .select('*')
+            .single()
+        : supabase.from('contact_content').insert(payload).select('*').single();
 
-    const { data, error: saveError } = await query;
-    setSaving(false);
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save Contact content.');
+        return;
+      }
 
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save Contact content.');
-      return;
+      const saved = data as ContactContentRow;
+      setRowId(saved.id);
+      await logContentRevision(
+        'contact_content',
+        saved.id,
+        rowId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess('Contact section saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save Contact content.');
+    } finally {
+      setSaving(false);
     }
-
-    const saved = data as ContactContentRow;
-    setRowId(saved.id);
-    await logContentRevision(
-      'contact_content',
-      saved.id,
-      rowId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess('Contact section saved.');
   };
 
   if (loading) {

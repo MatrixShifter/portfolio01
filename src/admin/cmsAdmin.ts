@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { invalidateCmsCache } from '../contexts/CmsDataContext';
 import type { MediaAssetRow, MediaCategory } from '../types/cms';
 import {
   optimizeImageForUpload,
@@ -15,6 +16,7 @@ export async function logContentRevision(
   snapshot: unknown,
   changedBy?: string | null,
 ): Promise<void> {
+  invalidateCmsCache();
   if (!supabase) return;
   try {
     await supabase.from('content_revisions').insert({

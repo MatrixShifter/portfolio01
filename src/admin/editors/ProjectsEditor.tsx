@@ -55,7 +55,10 @@ export const ProjectsEditor: React.FC = () => {
   const [success, setSuccess] = useState<string | null>(null);
 
   const loadProjects = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const [projRes, imgRes] = await Promise.all([
       supabase
@@ -71,7 +74,8 @@ export const ProjectsEditor: React.FC = () => {
     if (projRes.error) setError(projRes.error.message);
     else setProjects((projRes.data as ProjectRow[]) ?? []);
 
-    if (imgRes.data) setGalleryImages(imgRes.data as ProjectImageRow[]);
+    if (imgRes.error) setError(imgRes.error.message);
+    else if (imgRes.data) setGalleryImages(imgRes.data as ProjectImageRow[]);
     setLoading(false);
   }, []);
 
@@ -108,10 +112,7 @@ export const ProjectsEditor: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
-    setSaving(true);
-    setError(null);
-    setSuccess(null);
+    if (!supabase || saving) return;
 
     const payload = {
       title: form.title.trim(),
@@ -132,39 +133,53 @@ export const ProjectsEditor: React.FC = () => {
       status: form.status,
     };
 
-    const query = editingId
-      ? supabase
-          .from('projects')
-          .update(payload)
-          .eq('id', editingId)
-          .select('*')
-          .single()
-      : supabase.from('projects').insert(payload).select('*').single();
-
-    const { data, error: saveError } = await query;
-    setSaving(false);
-
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save project.');
+    if (!payload.title || !payload.subtitle || !payload.short_description) {
+      setError('Project title, subtitle, and short description are required.');
       return;
     }
 
-    const saved = data as ProjectRow;
-    setProjects((prev) => {
-      const next = editingId
-        ? prev.map((p) => (p.id === saved.id ? saved : p))
-        : [...prev, saved];
-      return [...next].sort((a, b) => a.display_order - b.display_order);
-    });
-    await logContentRevision(
-      'projects',
-      saved.id,
-      editingId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess(editingId ? 'Project updated.' : 'Project created.');
-    setEditingId(saved.id);
+    setSaving(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const query = editingId
+        ? supabase
+            .from('projects')
+            .update(payload)
+            .eq('id', editingId)
+            .select('*')
+            .single()
+        : supabase.from('projects').insert(payload).select('*').single();
+
+      const { data, error: saveError } = await query;
+
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save project.');
+        return;
+      }
+
+      const saved = data as ProjectRow;
+      setProjects((prev) => {
+        const next = editingId
+          ? prev.map((p) => (p.id === saved.id ? saved : p))
+          : [...prev, saved];
+        return [...next].sort((a, b) => a.display_order - b.display_order);
+      });
+      await logContentRevision(
+        'projects',
+        saved.id,
+        editingId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess(editingId ? 'Project updated.' : 'Project created.');
+      setEditingId(saved.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save project.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async (row: ProjectRow) => {
@@ -206,6 +221,7 @@ export const ProjectsEditor: React.FC = () => {
       return;
     }
     setGalleryImages((prev) => [...prev, data as ProjectImageRow]);
+    await logContentRevision('project_images', data.id, 'create', data, user?.id);
     setSuccess('Added image to project gallery.');
   };
 
@@ -220,6 +236,8 @@ export const ProjectsEditor: React.FC = () => {
       return;
     }
     setGalleryImages((prev) => prev.filter((g) => g.id !== img.id));
+    await logContentRevision('project_images', img.id, 'delete', img, user?.id);
+    setSuccess('Removed image from project gallery.');
   };
 
   if (loading) {

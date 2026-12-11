@@ -49,11 +49,15 @@ export const SettingsEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     let mounted = true;
     supabase
       .from('site_settings')
       .select('*')
+      .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle()
       .then(({ data, error: fetchError }) => {
@@ -95,46 +99,64 @@ export const SettingsEditor: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
+
+    const payload = {
+      ...form,
+      site_title: form.site_title.trim(),
+      site_description: form.site_description.trim(),
+      logo_text: form.logo_text.trim() || 'V.',
+      brand_name: form.brand_name.trim() || 'Vinoth V',
+      seo_title: form.seo_title.trim(),
+      seo_description: form.seo_description.trim(),
+      logo_url: form.logo_url.trim() || null,
+      favicon_url: form.favicon_url.trim() || null,
+      og_image_url: form.og_image_url.trim() || null,
+      email: form.email.trim(),
+      location: form.location.trim(),
+      copyright_year: Number(form.copyright_year) || new Date().getFullYear(),
+    };
+
+    if (!payload.site_title || !payload.email) {
+      setError('Site title and email are required.');
+      return;
+    }
+
     setSaving(true);
     setError(null);
     setSuccess(null);
 
-    const payload = {
-      ...form,
-      logo_url: form.logo_url.trim() || null,
-      favicon_url: form.favicon_url.trim() || null,
-      og_image_url: form.og_image_url.trim() || null,
-      copyright_year: Number(form.copyright_year) || new Date().getFullYear(),
-    };
+    try {
+      const query = rowId
+        ? supabase
+            .from('site_settings')
+            .update(payload)
+            .eq('id', rowId)
+            .select('*')
+            .single()
+        : supabase.from('site_settings').insert(payload).select('*').single();
 
-    const query = rowId
-      ? supabase
-          .from('site_settings')
-          .update(payload)
-          .eq('id', rowId)
-          .select('*')
-          .single()
-      : supabase.from('site_settings').insert(payload).select('*').single();
+      const { data, error: saveError } = await query;
+      if (saveError || !data) {
+        setError(saveError?.message ?? 'Failed to save Website Settings.');
+        return;
+      }
 
-    const { data, error: saveError } = await query;
-    setSaving(false);
-
-    if (saveError || !data) {
-      setError(saveError?.message ?? 'Failed to save Website Settings.');
-      return;
+      const saved = data as SiteSettingsRow;
+      setRowId(saved.id);
+      await logContentRevision(
+        'site_settings',
+        saved.id,
+        rowId ? 'update' : 'create',
+        saved,
+        user?.id,
+      );
+      setSuccess('Website settings saved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save Website Settings.');
+    } finally {
+      setSaving(false);
     }
-
-    const saved = data as SiteSettingsRow;
-    setRowId(saved.id);
-    await logContentRevision(
-      'site_settings',
-      saved.id,
-      rowId ? 'update' : 'create',
-      saved,
-      user?.id,
-    );
-    setSuccess('Website settings saved.');
   };
 
   if (loading) {

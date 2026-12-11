@@ -54,7 +54,10 @@ export const MediaLibraryEditor: React.FC = () => {
   const [migratingId, setMigratingId] = useState<string | null>(null);
 
   const loadAssets = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error: fetchError } = await supabase
       .from('media_assets')
