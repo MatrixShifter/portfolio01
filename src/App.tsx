@@ -1,12 +1,5 @@
-import React, { useEffect } from 'react';
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  useLocation,
-  Navigate,
-} from 'react-router-dom';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Home } from './pages/Home';
@@ -15,99 +8,158 @@ import { Projects } from './pages/Projects';
 import { Experience } from './pages/Experience';
 import { Now } from './pages/Now';
 import { Contact } from './pages/Contact';
+import { NotFound } from './pages/NotFound';
+import { ErrorBoundary } from './components/states/ErrorBoundary';
+import { SplashScreen } from './components/states/SplashScreen';
+import { LoadingIndicator } from './components/states/Skeleton';
+import { CmsDataProvider, useCmsData } from './contexts/CmsDataContext';
 
-const ScrollToTop: React.FC = () => {
-  const { pathname } = useLocation();
+const AdminApp = lazy(() => import('./admin/AdminApp'));
+
+const SECTION_IDS = ['home', 'about', 'projects', 'experience', 'now', 'contact'];
+
+function isRootPath(pathname: string): boolean {
+  return pathname === '/' || pathname === '';
+}
+
+function isAdminPath(pathname: string): boolean {
+  return pathname === '/admin' || pathname.startsWith('/admin/');
+}
+
+function AppContent() {
+  const { refreshCms } = useCmsData();
+  const [activeSection, setActiveSection] = useState<string>('home');
+  const [pathname, setPathname] = useState<string>(() => window.location.pathname);
+  const [showSplash, setShowSplash] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return document.fonts ? document.fonts.status !== 'loaded' : false;
+  });
+
+  // Dismiss splash screen immediately once fonts are ready (no artificial delay)
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!showSplash) return;
+    let active = true;
+    const readyPromise = document.fonts?.ready ?? Promise.resolve();
+    readyPromise.then(() => {
+      if (active) setShowSplash(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [showSplash]);
+
+  useEffect(() => {
+    const syncRouteAndScroll = (behavior: ScrollBehavior) => {
+      setPathname(window.location.pathname);
+      if (!isRootPath(window.location.pathname)) return;
+
+      const hash = window.location.hash.replace('#', '');
+      if (hash && SECTION_IDS.includes(hash)) {
+        setActiveSection(hash);
+        requestAnimationFrame(() => {
+          const target = document.getElementById(hash);
+          if (target) {
+            target.scrollIntoView({ behavior, block: 'start' });
+          }
+        });
+      } else if (!hash) {
+        setActiveSection('home');
+      }
+    };
+
+    syncRouteAndScroll('auto');
+
+    const handlePopState = () => syncRouteAndScroll('smooth');
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+
+    if (!isRootPath(window.location.pathname)) {
+      return () => {
+        window.removeEventListener('popstate', handlePopState);
+        window.removeEventListener('hashchange', handlePopState);
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      {
+        rootMargin: '-35% 0px -45% 0px',
+        threshold: 0,
+      },
+    );
+
+    SECTION_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
   }, [pathname]);
-  return null;
-};
 
-const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <motion.main
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0, y: -8 }}
-    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-    className="flex-1"
-  >
-    {children}
-  </motion.main>
-);
+  const handleBackHome = () => {
+    refreshCms();
+    window.history.pushState(null, '', '/');
+    setPathname('/');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
-const AnimatedRoutes: React.FC = () => {
-  const location = useLocation();
+  const isAdmin = isAdminPath(pathname);
+  const isNotFound = !isRootPath(pathname) && !isAdmin;
 
   return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route
-          path="/"
-          element={
-            <PageWrapper>
-              <Home />
-            </PageWrapper>
-          }
-        />
-        <Route
-          path="/about"
-          element={
-            <PageWrapper>
-              <About />
-            </PageWrapper>
-          }
-        />
-        <Route
-          path="/projects"
-          element={
-            <PageWrapper>
-              <Projects />
-            </PageWrapper>
-          }
-        />
-        <Route
-          path="/experience"
-          element={
-            <PageWrapper>
-              <Experience />
-            </PageWrapper>
-          }
-        />
-        <Route
-          path="/now"
-          element={
-            <PageWrapper>
-              <Now />
-            </PageWrapper>
-          }
-        />
-        <Route
-          path="/contact"
-          element={
-            <PageWrapper>
-              <Contact />
-            </PageWrapper>
-          }
-        />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </AnimatePresence>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <SplashScreen visible={showSplash} />
+        <div className="flex min-h-screen flex-col bg-black text-white">
+          {isAdmin ? (
+            <Suspense
+              fallback={
+                <div className="flex min-h-screen items-center justify-center bg-[#09090b]">
+                  <LoadingIndicator label="Loading Admin CMS" />
+                </div>
+              }
+            >
+              <AdminApp onExitAdmin={handleBackHome} />
+            </Suspense>
+          ) : isNotFound ? (
+            <main className="flex-1">
+              <NotFound onBackHome={handleBackHome} />
+            </main>
+          ) : (
+            <>
+              <Navbar activeSection={activeSection} />
+              <main className="flex-1">
+                <Home activeSection={activeSection} />
+                <About />
+                <Projects />
+                <Experience />
+                <Now />
+                <Contact />
+              </main>
+              <Footer />
+            </>
+          )}
+        </div>
+      </ErrorBoundary>
+    </MotionConfig>
   );
-};
+}
 
 export function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <BrowserRouter>
-        <ScrollToTop />
-        <div className="flex min-h-screen flex-col bg-black text-white">
-          <Navbar />
-          <AnimatedRoutes />
-          <Footer />
-        </div>
-      </BrowserRouter>
-    </MotionConfig>
+    <CmsDataProvider>
+      <AppContent />
+    </CmsDataProvider>
   );
 }
 

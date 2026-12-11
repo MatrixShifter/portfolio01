@@ -1,17 +1,23 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { CONTACT_INFO } from '../data/navigation';
+import { CONTACT_INFO, scrollToSection } from '../data/navigation';
+import { useCmsData } from '../contexts/CmsDataContext';
 
 export const Footer: React.FC = () => {
+  const { siteSettings } = useCmsData();
+  const year = siteSettings?.copyright_year || new Date().getFullYear();
+  const footerText = siteSettings?.footer_text || 'Vinoth V. Built with precision.';
+  const githubUrl = siteSettings?.github_url || CONTACT_INFO.githubUrl;
+  const linkedinUrl = siteSettings?.linkedin_url || CONTACT_INFO.linkedinUrl;
+
   return (
     <footer className="relative z-10 border-t border-white/[0.08] bg-black py-5">
       <div className="mx-auto flex max-w-[1220px] flex-col items-center justify-between gap-3 px-5 text-[12px] text-[#777777] sm:flex-row sm:px-8 lg:px-12">
         <p>
-          &copy; {new Date().getFullYear()} Vinoth V. Built with precision.
+          &copy; {year} {footerText}
         </p>
         <div className="flex items-center gap-5">
           <a
-            href={CONTACT_INFO.githubUrl}
+            href={githubUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-white"
@@ -19,16 +25,23 @@ export const Footer: React.FC = () => {
             GitHub
           </a>
           <a
-            href={CONTACT_INFO.linkedinUrl}
+            href={linkedinUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-white"
           >
             LinkedIn
           </a>
-          <Link to="/contact" className="transition-colors hover:text-white">
+          <a
+            href="#contact"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection('contact');
+            }}
+            className="transition-colors hover:text-white"
+          >
             Contact
-          </Link>
+          </a>
         </div>
       </div>
     </footer>

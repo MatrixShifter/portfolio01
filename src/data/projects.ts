@@ -8,7 +8,8 @@ export interface ProjectItem {
   category: Exclude<ProjectCategory, 'All'>;
   tags: string[];
   url: string;
-  thumbnailVariant: 'triphubz' | 'rtr' | 'happiee';
+  image?: string;
+  thumbnailVariant: 'triphubz' | 'rtr' | 'happiee' | 'crimpston' | 'lachimolala';
 }
 
 export const PROJECT_FILTERS: ProjectCategory[] = [
@@ -24,7 +25,7 @@ export const PROJECTS: ProjectItem[] = [
     title: 'TripHubz',
     subtitle: 'Smart Budget Travel Planner',
     description:
-      'Smart Budget Travel Planner. Travel planner for budget travelers in South India with itinerary, local connect and more.',
+      'Smart Budget Travel Planner for South India with itineraries, local connect and trip planning.',
     category: 'Products',
     tags: ['React', 'Supabase', 'Maps API'],
     url: 'https://github.com/MatrixShift',
@@ -39,6 +40,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Client Work',
     tags: ['React', 'TypeScript', 'Supabase'],
     url: 'https://github.com/MatrixShift',
+    image: '/assets/projects/rtr-management.webp',
     thumbnailVariant: 'rtr',
   },
   {
@@ -46,10 +48,35 @@ export const PROJECTS: ProjectItem[] = [
     title: 'Happiee-Cakez',
     subtitle: 'Online Cake Ordering Platform',
     description:
-      'Online cake ordering platform with product management and smooth flow.',
+      'Online cake ordering platform with product management and smooth ordering workflow.',
     category: 'Client Work',
     tags: ['React', 'Vite', 'Supabase'],
     url: 'https://github.com/MatrixShift',
+    image: '/assets/projects/happiee-cakez.jpg',
     thumbnailVariant: 'happiee',
+  },
+  {
+    id: 'crimpston',
+    title: 'Crimpston',
+    subtitle: 'Digital Agency & Product Development',
+    description:
+      'Digital agency and product development studio building practical web apps and business tools.',
+    category: 'Products',
+    tags: ['React', 'TypeScript', 'Tailwind'],
+    url: 'https://github.com/MatrixShift',
+    image: '/assets/projects/crimpston.png',
+    thumbnailVariant: 'crimpston',
+  },
+  {
+    id: 'lachimolala',
+    title: 'Lachimolala 7 Days Cafe',
+    subtitle: 'Cafe Website & Digital Menu',
+    description:
+      'Website for a 7 days a week cafe in Chennai with menu, gallery and location.',
+    category: 'Client Work',
+    tags: ['React', 'TypeScript', 'Vite'],
+    url: 'https://github.com/MatrixShift',
+    image: '/assets/projects/lachimolala.webp',
+    thumbnailVariant: 'lachimolala',
   },
 ];
