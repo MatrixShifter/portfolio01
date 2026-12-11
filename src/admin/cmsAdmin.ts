@@ -1,5 +1,10 @@
 import { supabase } from '../lib/supabase';
 import type { MediaAssetRow, MediaCategory } from '../types/cms';
+import {
+  optimizeImageForUpload,
+  type ImageUsage,
+  type OptimizationMetadata,
+} from './imageOptimizer';
 
 export type RevisionAction = 'create' | 'update' | 'delete' | 'publish';
 
@@ -100,12 +105,30 @@ export function validateMediaFile(file: File): {
   return { valid: true };
 }
 
+export interface UploadMediaOptions {
+  usage?: ImageUsage;
+  generateThumbnail?: boolean;
+  onProgress?: (
+    stage: 'validating' | 'optimizing' | 'encoding' | 'uploading' | 'saving' | 'done',
+    percent: number,
+  ) => void;
+}
+
+export interface UploadMediaResult {
+  asset: MediaAssetRow | null;
+  optimization?: OptimizationMetadata;
+  previewDataUrl?: string;
+  deduplicated?: boolean;
+  error?: string;
+}
+
 export async function uploadMediaAsset(
   file: File,
   category: MediaCategory,
   altText: string,
   userId?: string | null,
-): Promise<{ asset: MediaAssetRow | null; error?: string }> {
+  options?: UploadMediaOptions,
+): Promise<UploadMediaResult> {
   const validation = validateMediaFile(file);
   if (!validation.valid) {
     return { asset: null, error: validation.error };
@@ -115,21 +138,77 @@ export async function uploadMediaAsset(
     return { asset: null, error: 'Supabase client is not configured.' };
   }
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+  let optimizedResult;
+  try {
+    optimizedResult = await optimizeImageForUpload(file, {
+      category,
+      usage: options?.usage,
+      generateThumbnail: options?.generateThumbnail,
+      onProgress: (stage, pct) => options?.onProgress?.(stage, pct),
+    });
+  } catch (err) {
+    return {
+      asset: null,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Image optimization failed. Please try another file.',
+    };
+  }
+
+  const optimizedFile = optimizedResult.file;
   const folder = category.toLowerCase().replace(/\s+/g, '-');
-  const storagePath = `${folder}/${Date.now()}-${safeName}`;
+  const storagePath = `${folder}/${optimizedResult.metadata.optimizedFilename}`;
+
+  // Avoid duplicate uploads when the exact content-hashed optimized asset already exists
+  const { data: existingAsset } = await supabase
+    .from('media_assets')
+    .select('*')
+    .eq('storage_path', storagePath)
+    .maybeSingle();
+
+  if (existingAsset) {
+    options?.onProgress?.('done', 100);
+    return {
+      asset: existingAsset as MediaAssetRow,
+      optimization: optimizedResult.metadata,
+      previewDataUrl: optimizedResult.previewDataUrl,
+      deduplicated: true,
+    };
+  }
+
+  options?.onProgress?.('uploading', 90);
 
   const { error: uploadError } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .upload(storagePath, file, {
-      cacheControl: '3600',
+    .upload(storagePath, optimizedFile, {
+      cacheControl: '31536000',
       upsert: false,
-      contentType: file.type || undefined,
+      contentType: optimizedFile.type || 'image/webp',
     });
 
   if (uploadError) {
-    return { asset: null, error: uploadError.message };
+    return {
+      asset: null,
+      optimization: optimizedResult.metadata,
+      previewDataUrl: optimizedResult.previewDataUrl,
+      error: uploadError.message,
+    };
   }
+
+  // Upload optional 400px thumbnail variant when generated
+  if (optimizedResult.thumbnailFile) {
+    const thumbPath = `${folder}/${optimizedResult.thumbnailFile.name}`;
+    await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(thumbPath, optimizedResult.thumbnailFile, {
+        cacheControl: '31536000',
+        upsert: true,
+        contentType: 'image/webp',
+      });
+  }
+
+  options?.onProgress?.('saving', 96);
 
   const { data: urlData } = supabase.storage
     .from(STORAGE_BUCKET)
@@ -140,13 +219,13 @@ export async function uploadMediaAsset(
   const { data: inserted, error: dbError } = await supabase
     .from('media_assets')
     .insert({
-      file_name: file.name,
+      file_name: optimizedFile.name,
       storage_path: storagePath,
       public_url: publicUrl,
       category,
-      alt_text: altText.trim() || file.name,
-      mime_type: file.type || 'application/octet-stream',
-      size_bytes: file.size,
+      alt_text: altText.trim() || file.name.replace(/\.[^.]+$/, ''),
+      mime_type: optimizedFile.type || 'image/webp',
+      size_bytes: optimizedFile.size,
       uploaded_by: userId ?? null,
     })
     .select('*')
@@ -157,6 +236,8 @@ export async function uploadMediaAsset(
     await supabase.storage.from(STORAGE_BUCKET).remove([storagePath]);
     return {
       asset: null,
+      optimization: optimizedResult.metadata,
+      previewDataUrl: optimizedResult.previewDataUrl,
       error: dbError?.message ?? 'Failed to save media metadata.',
     };
   }
@@ -165,11 +246,21 @@ export async function uploadMediaAsset(
     'media_assets',
     inserted.id,
     'create',
-    inserted,
+    {
+      ...inserted,
+      optimization: optimizedResult.metadata,
+    },
     userId,
   );
 
-  return { asset: inserted as MediaAssetRow };
+  options?.onProgress?.('done', 100);
+
+  return {
+    asset: inserted as MediaAssetRow,
+    optimization: optimizedResult.metadata,
+    previewDataUrl: optimizedResult.previewDataUrl,
+    deduplicated: false,
+  };
 }
 
 export async function deleteMediaAsset(
@@ -203,4 +294,110 @@ export async function deleteMediaAsset(
   await logContentRevision('media_assets', asset.id, 'delete', asset, userId);
 
   return { ok: true };
+}
+
+export function isLegacyUnoptimizedAsset(asset: MediaAssetRow): boolean {
+  const isLegacyMime =
+    asset.mime_type === 'image/jpeg' || asset.mime_type === 'image/png';
+  const isOversized = asset.size_bytes > 150 * 1024;
+  return isLegacyMime || isOversized;
+}
+
+/**
+ * Safely migrates an existing Supabase Storage media asset to an optimized WebP version:
+ * 1. Downloads the existing asset from public_url.
+ * 2. Optimizes and uploads the new WebP copy without deleting or overwriting the original.
+ * 3. Verifies the new public_url is reachable (HTTP 2xx) before updating CMS references.
+ * 4. Updates any CMS table rows referencing the old URL to the verified optimized URL.
+ */
+export async function migrateMediaAssetToOptimized(
+  asset: MediaAssetRow,
+  userId?: string | null,
+): Promise<UploadMediaResult> {
+  if (!supabase) {
+    return { asset: null, error: 'Supabase client is not configured.' };
+  }
+
+  let blob: Blob;
+  try {
+    const res = await fetch(asset.public_url);
+    if (!res.ok) {
+      return {
+        asset: null,
+        error: `Failed to fetch original asset (${res.status}). Original file preserved.`,
+      };
+    }
+    blob = await res.blob();
+  } catch {
+    return {
+      asset: null,
+      error: 'Network error fetching original asset. Original file preserved.',
+    };
+  }
+
+  const originalFile = new File([blob], asset.file_name, {
+    type: asset.mime_type || blob.type || 'image/jpeg',
+  });
+
+  const result = await uploadMediaAsset(
+    originalFile,
+    asset.category,
+    asset.alt_text,
+    userId,
+  );
+
+  if (result.error || !result.asset) {
+    return result;
+  }
+
+  // Verify the newly uploaded optimized file is readable before updating CMS references
+  try {
+    const verifyRes = await fetch(result.asset.public_url, { method: 'HEAD' });
+    if (!verifyRes.ok) {
+      return {
+        asset: null,
+        error: `Optimized file verification failed (${verifyRes.status}). Original CMS references preserved.`,
+      };
+    }
+  } catch {
+    return {
+      asset: null,
+      error:
+        'Could not verify optimized file URL. Original CMS references preserved.',
+    };
+  }
+
+  const oldUrl = asset.public_url;
+  const newUrl = result.asset.public_url;
+
+  if (oldUrl !== newUrl) {
+    await Promise.all([
+      supabase
+        .from('about_content')
+        .update({ portrait_url: newUrl })
+        .eq('portrait_url', oldUrl),
+      supabase
+        .from('projects')
+        .update({ cover_image_url: newUrl })
+        .eq('cover_image_url', oldUrl),
+      supabase
+        .from('project_images')
+        .update({ image_url: newUrl })
+        .eq('image_url', oldUrl),
+      supabase
+        .from('now_content')
+        .update({ main_focus_logo_url: newUrl })
+        .eq('main_focus_logo_url', oldUrl),
+      supabase
+        .from('now_cards')
+        .update({ image_url: newUrl })
+        .eq('image_url', oldUrl),
+      supabase
+        .from('site_settings')
+        .update({ og_image_url: newUrl })
+        .eq('og_image_url', oldUrl),
+    ]);
+  }
+
+  return result;
 }

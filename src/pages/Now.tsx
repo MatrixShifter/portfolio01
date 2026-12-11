@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { GeometricBackground } from '../components/GeometricBackground';
 import { scrollToSection } from '../data/navigation';
 import { DEFAULT_NOW_CONTENT, useCmsData } from '../contexts/CmsDataContext';
 import { renderCmsIcon } from '../utils/cmsIcons';
@@ -9,23 +8,25 @@ import { renderCmsIcon } from '../utils/cmsIcons';
 export const Now: React.FC = () => {
   const { nowContent, nowActivities, nowCards } = useCmsData();
   const content = nowContent ?? DEFAULT_NOW_CONTENT;
-  const mainFocusLogo = content.main_focus_logo_url || '/assets/brand/crimpston-logo.png';
+  const mainFocusLogo = content.main_focus_logo_url || '/assets/brand/crimpston-logo.webp';
+  const mainFocusLogoSrcSet =
+    mainFocusLogo === '/assets/brand/crimpston-logo.webp'
+      ? '/assets/brand/crimpston-logo.webp 1x, /assets/brand/crimpston-logo-576w.webp 2x'
+      : undefined;
   const mainFocusTags = content.main_focus_tags ?? [];
   const mainFocusLink = content.main_focus_link || '#projects';
   return (
     <section
       id="now"
-      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden border-t border-white/[0.06] bg-black py-16 sm:py-24"
+      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden bg-black py-16 sm:py-24"
     >
-      <GeometricBackground variant="now" />
-
       <div className="relative z-10 mx-auto w-full max-w-[1220px] px-5 sm:px-8 lg:px-12">
         {/* Editorial Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.16 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center gap-3">
             <span className="h-[1px] w-6 bg-white/45" />
@@ -53,15 +54,13 @@ export const Now: React.FC = () => {
         <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* LEFT COLUMN — MAIN FOCUS CARD */}
           <motion.div
-            initial={{ opacity: 0, y: 26 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.16 }}
-            transition={{ duration: 0.68, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.4, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
             style={{
               background:
-                'radial-gradient(circle at 86% 62%, rgba(59, 130, 246, 0.16) 0%, rgba(16, 16, 16, 0.88) 58%)',
-              backdropFilter: 'blur(18px)',
-              WebkitBackdropFilter: 'blur(18px)',
+                'radial-gradient(circle at 86% 62%, rgba(59, 130, 246, 0.16) 0%, rgba(16, 16, 16, 0.96) 58%)',
             }}
             className="group relative flex flex-col justify-between overflow-hidden rounded-[20px] border border-white/[0.14] p-6 transition-all duration-300 hover:border-white/30 sm:p-8 lg:col-span-6"
           >
@@ -86,7 +85,12 @@ export const Now: React.FC = () => {
               <div className="relative mx-auto flex h-32 w-32 shrink-0 items-center justify-center sm:mx-0 sm:h-36 sm:w-36">
                 <img
                   src={mainFocusLogo}
+                  srcSet={mainFocusLogoSrcSet}
                   alt={content.main_focus_title}
+                  width={144}
+                  height={144}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full rounded-full object-cover opacity-90 transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
@@ -126,18 +130,16 @@ export const Now: React.FC = () => {
             {nowActivities.map((activity, index) => (
               <motion.div
                 key={activity.id}
-                initial={{ opacity: 0, x: 24 }}
+                initial={{ opacity: 0, x: 14 }}
                 whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.16 }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{
-                  duration: 0.65,
-                  delay: 0.1 + index * 0.11,
+                  duration: 0.38,
+                  delay: Math.min(index * 0.05, 0.15),
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 style={{
-                  background: 'rgba(18, 18, 18, 0.72)',
-                  backdropFilter: 'blur(16px)',
-                  WebkitBackdropFilter: 'blur(16px)',
+                  background: 'rgba(18, 18, 18, 0.92)',
                 }}
                 className="group flex items-center justify-between gap-4 rounded-[18px] border border-white/[0.13] px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30"
               >
@@ -178,18 +180,16 @@ export const Now: React.FC = () => {
             {nowCards.map((card, index) => (
               <motion.div
                 key={card.id}
-                initial={{ opacity: 0, y: 24 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.16 }}
+                viewport={{ once: true, amount: 'some' }}
                 transition={{
-                  duration: 0.65,
-                  delay: 0.12 + index * 0.1,
+                  duration: 0.38,
+                  delay: Math.min(index * 0.05, 0.15),
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 style={{
-                  background: 'rgba(18, 18, 18, 0.68)',
-                  backdropFilter: 'blur(14px)',
-                  WebkitBackdropFilter: 'blur(14px)',
+                  background: 'rgba(18, 18, 18, 0.92)',
                 }}
                 className="group relative flex flex-col justify-between rounded-[18px] border border-white/[0.12] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30"
               >

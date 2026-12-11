@@ -1,7 +1,6 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { GeometricBackground } from '../components/GeometricBackground';
 import { HERO_SECTION_INDICATORS, scrollToSection } from '../data/navigation';
 import { ErrorBoundary } from '../components/states/ErrorBoundary';
 import { LoadingIndicator } from '../components/states/Skeleton';
@@ -13,12 +12,20 @@ const RubiksCubeScene = lazy(
 
 interface HomeProps {
   activeSection?: string;
+  introActive?: boolean;
 }
 
-export const Home: React.FC<HomeProps> = ({ activeSection = 'home' }) => {
+export const Home: React.FC<HomeProps> = ({
+  activeSection = 'home',
+  introActive = false,
+}) => {
   const { homeContent } = useCmsData();
   const content = homeContent ?? DEFAULT_HOME_CONTENT;
   const headlineLines = content.headline_prefix.split('\n');
+  const [hadIntro] = useState(introActive);
+  const heroEase = [0.22, 1, 0.36, 1] as const;
+  const heroDuration = hadIntro ? 1.15 : 0.65;
+  const heroBaseDelay = hadIntro ? 0.32 : 0;
 
   const handleCtaClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -43,17 +50,19 @@ export const Home: React.FC<HomeProps> = ({ activeSection = 'home' }) => {
       id="home"
       className="relative flex min-h-screen scroll-mt-[70px] items-center overflow-hidden bg-black pt-[70px]"
     >
-      <GeometricBackground variant="hero" />
-
       <div className="relative z-10 mx-auto flex w-full max-w-[1220px] flex-col justify-between px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
           {/* Left Hero Typography & CTAs */}
           <div className="max-w-[660px] lg:col-span-6">
             {/* Eyebrow */}
             <motion.p
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: -14 }}
+              animate={introActive ? { opacity: 0, y: -14 } : { opacity: 1, y: 0 }}
+              transition={{
+                duration: heroDuration,
+                delay: introActive ? 0 : heroBaseDelay,
+                ease: heroEase,
+              }}
               className="mb-7 text-[11px] font-medium uppercase tracking-[0.22em] text-[#888888]"
             >
               {content.eyebrow}
@@ -61,9 +70,13 @@ export const Home: React.FC<HomeProps> = ({ activeSection = 'home' }) => {
 
             {/* Headline with left vertical white accent bar */}
             <motion.div
-              initial={{ opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.68, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={introActive ? { opacity: 0, y: 20 } : { opacity: 1, y: 0 }}
+              transition={{
+                duration: heroDuration,
+                delay: introActive ? 0 : heroBaseDelay + 0.1,
+                ease: heroEase,
+              }}
               className="relative border-l-[2px] border-white/75 pl-5 sm:pl-7"
             >
               <h1 className="text-[38px] font-bold leading-[1.12] tracking-[-0.03em] text-white sm:text-[50px] lg:text-[56px]">
@@ -81,9 +94,13 @@ export const Home: React.FC<HomeProps> = ({ activeSection = 'home' }) => {
 
             {/* Supporting Description */}
             <motion.p
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={introActive ? { opacity: 0, y: 18 } : { opacity: 1, y: 0 }}
+              transition={{
+                duration: heroDuration,
+                delay: introActive ? 0 : heroBaseDelay + 0.2,
+                ease: heroEase,
+              }}
               className="mt-7 max-w-[490px] text-[15px] leading-[1.68] text-[#A3A3A3] sm:text-[16px]"
             >
               {content.description}
@@ -91,9 +108,13 @@ export const Home: React.FC<HomeProps> = ({ activeSection = 'home' }) => {
 
             {/* CTA Buttons */}
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={introActive ? { opacity: 0, y: 18 } : { opacity: 1, y: 0 }}
+              transition={{
+                duration: heroDuration,
+                delay: introActive ? 0 : heroBaseDelay + 0.3,
+                ease: heroEase,
+              }}
               className="mt-8 flex flex-wrap items-center gap-3.5"
             >
               <a

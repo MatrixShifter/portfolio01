@@ -8,6 +8,7 @@ import {
   uploadMediaAsset,
   validateMediaFile,
 } from '../cmsAdmin';
+import { formatBytes } from '../imageOptimizer';
 import { CMS_ICON_OPTIONS } from '../../utils/cmsIcons';
 import {
   AdminCard,
@@ -234,11 +235,12 @@ export const AboutEditor: React.FC = () => {
     }
 
     setUploadingPortrait(true);
-    const { asset, error: upErr } = await uploadMediaAsset(
+    const { asset, optimization, deduplicated, error: upErr } = await uploadMediaAsset(
       file,
       'Profile',
       form.portrait_alt.trim() || `${form.name || 'Profile'} portrait`,
       user?.id,
+      { usage: 'portrait' },
     );
     setUploadingPortrait(false);
     e.target.value = '';
@@ -254,7 +256,9 @@ export const AboutEditor: React.FC = () => {
       portrait_alt: prev.portrait_alt.trim() || asset.alt_text,
     }));
     setSuccess(
-      'Portrait uploaded to Profile media. Click "Save Changes" to publish it to the About section.',
+      optimization
+        ? `Portrait optimized (${formatBytes(optimization.optimizedSizeBytes)}, ${optimization.savedPercent}% saved${deduplicated ? ', reused existing asset' : ''}). Click "Save Changes" to publish it to the About section.`
+        : 'Portrait uploaded to Profile media. Click "Save Changes" to publish it to the About section.',
     );
   };
 

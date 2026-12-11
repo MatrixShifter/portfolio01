@@ -52,7 +52,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Client Work',
     tags: ['React', 'Vite', 'Supabase'],
     url: 'https://github.com/MatrixShift',
-    image: '/assets/projects/happiee-cakez.jpg',
+    image: '/assets/projects/happiee-cakez.webp',
     thumbnailVariant: 'happiee',
   },
   {
@@ -64,7 +64,7 @@ export const PROJECTS: ProjectItem[] = [
     category: 'Products',
     tags: ['React', 'TypeScript', 'Tailwind'],
     url: 'https://github.com/MatrixShift',
-    image: '/assets/projects/crimpston.png',
+    image: '/assets/projects/crimpston.webp',
     thumbnailVariant: 'crimpston',
   },
   {

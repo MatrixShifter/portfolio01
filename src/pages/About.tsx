@@ -70,7 +70,7 @@ export const About: React.FC = () => {
   return (
     <section
       id="about"
-      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden border-t border-white/[0.06] bg-black py-16 sm:py-24"
+      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden bg-black py-16 sm:py-24"
     >
       <GeometricBackground variant="about" />
 
@@ -78,10 +78,10 @@ export const About: React.FC = () => {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
           {/* LEFT COLUMN — PERSONAL PORTRAIT (~38-40% width) */}
           <motion.div
-            initial={{ opacity: 0, x: -24 }}
+            initial={{ opacity: 0, x: -14 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.16 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             className="relative mx-auto w-full max-w-[360px] lg:col-span-5 lg:mx-0 lg:max-w-[400px]"
           >
             {/* Thin decorative geometric outline behind portrait */}
@@ -96,6 +96,11 @@ export const About: React.FC = () => {
                 <img
                   src={portraitSrc}
                   alt={content.portrait_alt || content.name}
+                  width={400}
+                  height={500}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
                   onError={() => setPortraitAvailable(false)}
                   className={`h-full w-full object-cover ${content.portrait_position || 'object-center'} grayscale contrast-110`}
                 />
@@ -113,9 +118,7 @@ export const About: React.FC = () => {
             <div
               aria-hidden="true"
               style={{
-                background: 'rgba(20, 20, 20, 0.78)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
+                background: 'rgba(20, 20, 20, 0.94)',
               }}
               className="absolute -left-3 top-[38%] flex h-11 w-11 items-center justify-center rounded-xl border border-white/20 text-white shadow-lg sm:-left-5"
             >
@@ -125,9 +128,7 @@ export const About: React.FC = () => {
             {/* Small floating status card near lower-left */}
             <div
               style={{
-                background: 'rgba(18, 18, 18, 0.82)',
-                backdropFilter: 'blur(18px)',
-                WebkitBackdropFilter: 'blur(18px)',
+                background: 'rgba(18, 18, 18, 0.94)',
               }}
               className="absolute -left-2 bottom-6 rounded-xl border border-white/[0.18] px-4 py-3 shadow-[0_14px_34px_rgba(0,0,0,0.65)] sm:-left-6"
             >
@@ -147,10 +148,10 @@ export const About: React.FC = () => {
           <div className="lg:col-span-7">
             {/* Eyebrow */}
             <motion.div
-              initial={{ opacity: 0, y: -20 }}
+              initial={{ opacity: 0, y: -10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.16 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center gap-3"
             >
               <span className="h-[1px] w-6 bg-white/45" />
@@ -161,10 +162,10 @@ export const About: React.FC = () => {
 
             {/* Main Heading with white italic highlight */}
             <motion.h2
-              initial={{ opacity: 0, y: 26 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.16 }}
-              transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.4, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
               className="mt-4 text-[36px] font-bold leading-[1.12] tracking-[-0.03em] text-white sm:text-[44px] lg:text-[48px]"
             >
               {content.heading_prefix}{' '}
@@ -175,20 +176,20 @@ export const About: React.FC = () => {
 
             {/* Introduction */}
             <motion.p
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.16 }}
-              transition={{ duration: 0.65, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.4, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
               className="mt-5 max-w-[600px] text-[15px] leading-[1.72] text-[#A3A3A3] sm:text-[16px]"
             >
               {content.intro_text}
             </motion.p>
             {content.biography && (
               <motion.p
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.16 }}
-                transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.4, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
                 className="mt-3 max-w-[600px] text-[14px] leading-[1.7] text-[#8E8E8E]"
               >
                 {content.biography}
@@ -197,10 +198,10 @@ export const About: React.FC = () => {
 
             {/* Personal Information Strip (3 horizontally aligned blocks) */}
             <motion.div
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, delay: 0.18 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.38, delay: 0.1 }}
               className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3 sm:gap-0"
             >
               {infoBlocks.map((block, index) => (
@@ -230,18 +231,16 @@ export const About: React.FC = () => {
               {aboutCards.map((card, index) => (
                 <motion.div
                   key={card.id}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.16 }}
+                  viewport={{ once: true, amount: 'some' }}
                   transition={{
-                    duration: 0.65,
-                    delay: 0.18 + index * 0.11,
+                    duration: 0.38,
+                    delay: Math.min(index * 0.05, 0.15),
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.035)',
-                    backdropFilter: 'blur(14px)',
-                    WebkitBackdropFilter: 'blur(14px)',
+                    background: 'rgba(18, 18, 18, 0.88)',
                   }}
                   className="group relative flex items-start gap-3.5 rounded-2xl border border-white/[0.12] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/30 hover:bg-white/[0.06] sm:p-5"
                 >

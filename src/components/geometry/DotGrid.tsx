@@ -5,14 +5,16 @@ interface DotGridProps {
   opacity?: number;
   spacing?: number;
   dotRadius?: number;
+  color?: string;
   id?: string;
 }
 
 export const DotGrid: React.FC<DotGridProps> = ({
   className = '',
-  opacity = 0.22,
+  opacity = 0.25,
   spacing = 24,
-  dotRadius = 1,
+  dotRadius = 1.2,
+  color = '#BACEE8',
   id = 'dot-grid-pattern',
 }) => {
   return (
@@ -30,7 +32,7 @@ export const DotGrid: React.FC<DotGridProps> = ({
           height={spacing}
           patternUnits="userSpaceOnUse"
         >
-          <circle cx={spacing / 2} cy={spacing / 2} r={dotRadius} fill="#FFFFFF" />
+          <circle cx={spacing / 2} cy={spacing / 2} r={dotRadius} fill={color} />
         </pattern>
         <radialGradient id={`${id}-mask-grad`} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="white" stopOpacity="1" />

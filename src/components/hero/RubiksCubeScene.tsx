@@ -116,13 +116,12 @@ const RubiksPuzzle: React.FC<RubiksPuzzleProps> = ({
     return list;
   }, []);
 
-  // Shared geometries & monochrome materials (reused across all 27 cubies)
-  const { cubieGeometry, edgeGeometry, materials, edgeMaterial } = useMemo(() => {
+  // Shared geometries, materials, and reusable math vectors (zero per-frame allocations)
+  const { cubieGeometry, edgeGeometry, materials, edgeMaterial, tempScaleVec, tempGridVec } = useMemo(() => {
     const cubieGeo = createRoundedBoxGeometry(CUBIE_SIZE, 0.075, 4);
-    const edgeGeo = new THREE.EdgesGeometry(
-      new THREE.BoxGeometry(CUBIE_SIZE + 0.004, CUBIE_SIZE + 0.004, CUBIE_SIZE + 0.004),
-      28,
-    );
+    const tempEdgeBox = new THREE.BoxGeometry(CUBIE_SIZE + 0.004, CUBIE_SIZE + 0.004, CUBIE_SIZE + 0.004);
+    const edgeGeo = new THREE.EdgesGeometry(tempEdgeBox, 28);
+    tempEdgeBox.dispose();
 
     const darkMat = new THREE.MeshStandardMaterial({
       color: '#121212',
@@ -153,6 +152,8 @@ const RubiksPuzzle: React.FC<RubiksPuzzleProps> = ({
       edgeGeometry: edgeGeo,
       materials: { dark: darkMat, light: lightMat, silver: silverMat },
       edgeMaterial: edgeMat,
+      tempScaleVec: new THREE.Vector3(0.86, 0.86, 0.86),
+      tempGridVec: new THREE.Vector3(),
     };
   }, []);
 
@@ -196,11 +197,12 @@ const RubiksPuzzle: React.FC<RubiksPuzzleProps> = ({
     const pivot = pivotRef.current;
     if (!root || !pivot) return;
 
-const BASE_SCALE = 0.86;
+    const BASE_SCALE = 0.86;
 
     // Subtle hover scale response around 0.86 base scale (~14% smaller)
     const targetScale = hoveredRef.current ? BASE_SCALE * 1.03 : BASE_SCALE;
-    root.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.08);
+    tempScaleVec.setScalar(targetScale);
+    root.scale.lerp(tempScaleVec, 0.08);
 
     if (prefersReducedMotion) return;
 
@@ -285,7 +287,7 @@ const BASE_SCALE = 0.86;
 
           // Update integer grid coordinates & snap position to eliminate float drift
           const g = state.cubieGrids[idx];
-          const v = new THREE.Vector3(g[0], g[1], g[2]).applyAxisAngle(
+          const v = tempGridVec.set(g[0], g[1], g[2]).applyAxisAngle(
             rotVec,
             turnAngle,
           );
@@ -338,8 +340,6 @@ const BASE_SCALE = 0.86;
           <mesh
             geometry={cubieGeometry}
             material={materials[cubie.variant]}
-            castShadow
-            receiveShadow
           />
           <lineSegments geometry={edgeGeometry} material={edgeMaterial} />
         </group>
@@ -357,7 +357,34 @@ export const RubiksCubeScene: React.FC<RubiksCubeSceneProps> = ({
 }) => {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [isInteracting, setIsInteracting] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [isTabActive, setIsTabActive] = useState(
+    () => typeof document === 'undefined' || !document.hidden,
+  );
+  const containerRef = useRef<HTMLDivElement>(null);
   const resumeTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsVisible(entry.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const handleVisibility = () => setIsTabActive(!document.hidden);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
 
   const handleInteractionStart = () => {
     if (resumeTimeoutRef.current) {
@@ -384,10 +411,13 @@ export const RubiksCubeScene: React.FC<RubiksCubeSceneProps> = ({
     };
   }, []);
 
+  const frameloopMode = isVisible && isTabActive ? 'always' : 'demand';
+
   return (
-    <div className={`relative h-full w-full ${className}`}>
+    <div ref={containerRef} className={`relative h-full w-full ${className}`}>
       <Canvas
-        dpr={[1, 2]}
+        frameloop={frameloopMode}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0.55, 6.8], fov: 38 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         className="touch-none cursor-grab active:cursor-grabbing"

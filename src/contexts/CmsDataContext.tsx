@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -40,7 +41,7 @@ export interface PublicCmsData {
 interface CmsDataContextValue extends PublicCmsData {
   loading: boolean;
   error: string | null;
-  refreshCms: () => Promise<void>;
+  refreshCms: (force?: boolean) => Promise<void>;
 }
 
 const NOW_ISO = '2026-01-01T00:00:00.000Z';
@@ -358,19 +359,64 @@ const INITIAL_DATA: PublicCmsData = {
   contactContent: DEFAULT_CONTACT_CONTENT,
 };
 
+const CMS_CACHE_KEY = 'cms_public_cache_v1';
+const CMS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface CachedCmsPayload {
+  timestamp: number;
+  data: PublicCmsData;
+}
+
+function readCachedCms(): CachedCmsPayload | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(CMS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedCmsPayload;
+    if (!parsed || typeof parsed.timestamp !== 'number' || !parsed.data) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedCms(data: PublicCmsData): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: CachedCmsPayload = { timestamp: Date.now(), data };
+    window.sessionStorage.setItem(CMS_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or restricted-mode errors
+  }
+}
+
 const CmsDataContext = createContext<CmsDataContextValue | undefined>(undefined);
 
 export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [data, setData] = useState<PublicCmsData>(INITIAL_DATA);
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [data, setData] = useState<PublicCmsData>(
+    () => readCachedCms()?.data ?? INITIAL_DATA,
+  );
+  const [loading, setLoading] = useState<boolean>(
+    () => isSupabaseConfigured && !readCachedCms(),
+  );
   const [error, setError] = useState<string | null>(null);
 
-  const refreshCms = useCallback(async () => {
+  const refreshCms = useCallback(async (force = false) => {
     if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
       return;
+    }
+
+    if (!force) {
+      const cached = readCachedCms();
+      if (cached && Date.now() - cached.timestamp < CMS_CACHE_TTL_MS) {
+        setLoading(false);
+        return;
+      }
     }
 
     setLoading(true);
@@ -451,7 +497,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
       const nextSite =
         (siteRes.data as SiteSettingsRow | null) ?? DEFAULT_SITE_SETTINGS;
 
-      setData({
+      const nextData: PublicCmsData = {
         siteSettings: nextSite,
         homeContent:
           (homeRes.data as HomeContentRow | null) ?? DEFAULT_HOME_CONTENT,
@@ -483,7 +529,10 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
         contactContent:
           (contactRes.data as ContactContentRow | null) ??
           DEFAULT_CONTACT_CONTENT,
-      });
+      };
+
+      setData(nextData);
+      writeCachedCms(nextData);
 
       // Sync SEO title, description, Open Graph & favicon dynamically from site_settings
       if (typeof document !== 'undefined') {
@@ -530,8 +579,13 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
     refreshCms();
   }, [refreshCms]);
 
+  const contextValue = useMemo<CmsDataContextValue>(
+    () => ({ ...data, loading, error, refreshCms }),
+    [data, loading, error, refreshCms],
+  );
+
   return (
-    <CmsDataContext.Provider value={{ ...data, loading, error, refreshCms }}>
+    <CmsDataContext.Provider value={contextValue}>
       {children}
     </CmsDataContext.Provider>
   );

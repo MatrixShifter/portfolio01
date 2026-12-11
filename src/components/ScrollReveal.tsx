@@ -21,13 +21,13 @@ const EASE_PREMIUM = [0.22, 1, 0.36, 1] as const;
 function getInitialOffset(variant: RevealDirection): { x: number; y: number } {
   switch (variant) {
     case 'fade-up':
-      return { x: 0, y: 26 };
+      return { x: 0, y: 12 };
     case 'fade-down':
-      return { x: 0, y: -24 };
+      return { x: 0, y: -12 };
     case 'fade-left':
-      return { x: 24, y: 0 };
+      return { x: 14, y: 0 };
     case 'fade-right':
-      return { x: -24, y: 0 };
+      return { x: -14, y: 0 };
     case 'fade':
     default:
       return { x: 0, y: 0 };
@@ -38,7 +38,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   variant = 'fade-up',
   delay = 0,
-  duration = 0.65,
+  duration = 0.42,
   className = '',
 }) => {
   const prefersReducedMotion = useReducedMotion();
@@ -53,7 +53,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
     <motion.div
       initial={{ opacity: 0, x: offset.x, y: offset.y }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.16 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{
         duration,
         delay,

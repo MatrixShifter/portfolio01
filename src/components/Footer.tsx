@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
   const linkedinUrl = siteSettings?.linkedin_url || CONTACT_INFO.linkedinUrl;
 
   return (
-    <footer className="relative z-10 border-t border-white/[0.08] bg-black py-5">
+    <footer className="relative z-10 bg-black py-5">
       <div className="mx-auto flex max-w-[1220px] flex-col items-center justify-between gap-3 px-5 text-[12px] text-[#777777] sm:flex-row sm:px-8 lg:px-12">
         <p>
           &copy; {year} {footerText}

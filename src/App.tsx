@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -17,6 +17,7 @@ import { CmsDataProvider, useCmsData } from './contexts/CmsDataContext';
 const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 const SECTION_IDS = ['home', 'about', 'projects', 'experience', 'now', 'contact'];
+const SPLASH_SEEN_KEY = 'portfolio_intro_seen';
 
 function isRootPath(pathname: string): boolean {
   return pathname === '/' || pathname === '';
@@ -31,20 +32,30 @@ function AppContent() {
   const [activeSection, setActiveSection] = useState<string>('home');
   const [pathname, setPathname] = useState<string>(() => window.location.pathname);
   const [showSplash, setShowSplash] = useState<boolean>(() => {
-    if (typeof document === 'undefined') return false;
-    return document.fonts ? document.fonts.status !== 'loaded' : false;
+    if (typeof window === 'undefined') return false;
+    if (!isRootPath(window.location.pathname)) return false;
+    try {
+      return window.sessionStorage.getItem(SPLASH_SEEN_KEY) !== '1';
+    } catch {
+      return true;
+    }
   });
 
-  // Dismiss splash screen immediately once fonts are ready (no artificial delay)
+  const handleSplashComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_SEEN_KEY, '1');
+    } catch {
+      // Ignore storage errors in restricted browsing modes
+    }
+    setShowSplash(false);
+  }, []);
+
   useEffect(() => {
     if (!showSplash) return;
-    let active = true;
-    const readyPromise = document.fonts?.ready ?? Promise.resolve();
-    readyPromise.then(() => {
-      if (active) setShowSplash(false);
-    });
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      active = false;
+      document.body.style.overflow = prevOverflow;
     };
   }, [showSplash]);
 
@@ -107,7 +118,7 @@ function AppContent() {
   }, [pathname]);
 
   const handleBackHome = () => {
-    refreshCms();
+    refreshCms(true);
     window.history.pushState(null, '', '/');
     setPathname('/');
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -119,7 +130,7 @@ function AppContent() {
   return (
     <MotionConfig reducedMotion="user">
       <ErrorBoundary>
-        <SplashScreen visible={showSplash} />
+        <SplashScreen visible={showSplash} onComplete={handleSplashComplete} />
         <div className="flex min-h-screen flex-col bg-black text-white">
           {isAdmin ? (
             <Suspense
@@ -139,7 +150,7 @@ function AppContent() {
             <>
               <Navbar activeSection={activeSection} />
               <main className="flex-1">
-                <Home activeSection={activeSection} />
+                <Home activeSection={activeSection} introActive={showSplash} />
                 <About />
                 <Projects />
                 <Experience />

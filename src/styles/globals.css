@@ -60,23 +60,28 @@
   }
 }
 
-/* Subtle Monochrome Geometric Background Patterns (4%-9% opacity) */
+/* Subtle Blue-Grey & Electric-Blue Geometric Background Patterns */
 .bg-pattern-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(172, 188, 212, 0.12) 1.3px, transparent 1.3px);
   background-size: 24px 24px;
+}
+
+.bg-pattern-dots-dense {
+  background-image: radial-gradient(rgba(148, 173, 212, 0.18) 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
 }
 
 .bg-pattern-fine-grid {
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(148, 173, 212, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 173, 212, 0.11) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
 .bg-pattern-vertical-lines {
   background-image: linear-gradient(
     to right,
-    rgba(255, 255, 255, 0.045) 1px,
+    rgba(148, 173, 212, 0.12) 1px,
     transparent 1px
   );
   background-size: 64px 100%;
@@ -85,9 +90,42 @@
 .bg-pattern-diagonal-lines {
   background-image: repeating-linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.04) 0px,
-    rgba(255, 255, 255, 0.04) 1px,
+    rgba(148, 173, 212, 0.095) 0px,
+    rgba(148, 173, 212, 0.095) 1px,
     transparent 1px,
-    transparent 44px
+    transparent 42px
+  );
+}
+
+.bg-ambient-navy {
+  background-image: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(15, 28, 56, 0.43) 0%,
+    transparent 72%
+  );
+}
+
+.bg-ambient-electric {
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    rgba(59, 130, 246, 0.095) 0%,
+    transparent 66%
+  );
+}
+
+.bg-mask-section-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 1) 12%,
+    rgba(0, 0, 0, 1) 88%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 1) 12%,
+    rgba(0, 0, 0, 1) 88%,
+    transparent 100%
   );
 }

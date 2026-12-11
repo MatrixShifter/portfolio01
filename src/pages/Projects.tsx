@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
-import { GeometricBackground } from '../components/GeometricBackground';
 import { ProjectCard } from '../components/ProjectCard';
 import { EmptyState } from '../components/states/EmptyState';
 import {
@@ -46,17 +45,15 @@ export const Projects: React.FC = () => {
   return (
     <section
       id="projects"
-      className="relative min-h-[calc(100vh-70px)] scroll-mt-[96px] overflow-hidden border-t border-white/[0.06] bg-black py-16 sm:py-24"
+      className="relative min-h-[calc(100vh-70px)] scroll-mt-[96px] overflow-hidden bg-black py-16 sm:py-24"
     >
-      <GeometricBackground variant="projects" />
-
       <div className="relative z-10 mx-auto w-full max-w-[1220px] px-5 sm:px-8 lg:px-12">
         {/* Editorial Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.16 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center gap-3">
             <span className="h-[1px] w-6 bg-white/45" />
@@ -82,10 +79,10 @@ export const Projects: React.FC = () => {
 
         {/* Horizontal Filter Navigation */}
         <motion.div
-          initial={{ opacity: 0, y: -18 }}
+          initial={{ opacity: 0, y: -10 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.16 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.38, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <div

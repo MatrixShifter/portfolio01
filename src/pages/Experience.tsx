@@ -20,17 +20,17 @@ export const Experience: React.FC = () => {
   return (
     <section
       id="experience"
-      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden border-t border-white/[0.06] bg-black py-16 sm:py-24"
+      className="relative flex min-h-[calc(100vh-70px)] scroll-mt-[96px] items-center overflow-hidden bg-black py-16 sm:py-24"
     >
       <GeometricBackground variant="experience" />
 
       <div className="relative z-10 mx-auto w-full max-w-[1220px] px-5 sm:px-8 lg:px-12">
         {/* Editorial Section Header */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.16 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center gap-3">
             <span className="h-[1px] w-6 bg-white/45" />
@@ -62,8 +62,8 @@ export const Experience: React.FC = () => {
             aria-hidden="true"
             initial={{ scaleY: 0 }}
             whileInView={{ scaleY: 1 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             style={{ originY: 0 }}
             className="absolute bottom-6 left-[11.5px] top-6 w-[1px] bg-gradient-to-b from-white/30 via-white/20 to-transparent md:left-[183.5px]"
           />

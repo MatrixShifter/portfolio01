@@ -83,7 +83,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
     setUploading(true);
 
-    const { asset, error: upErr } = await uploadMediaAsset(
+    const { asset, optimization, error: upErr } = await uploadMediaAsset(
       file,
       uploadCategory,
       file.name.replace(/\.[^.]+$/, ''),
@@ -98,7 +98,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       return;
     }
 
-    setAssets((prev) => [asset, ...prev]);
+    if (optimization) {
+      setError(null);
+    }
+
+    setAssets((prev) => [asset, ...prev.filter((a) => a.id !== asset.id)]);
     onSelect(asset.public_url, asset);
     onClose();
   };

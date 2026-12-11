@@ -21,28 +21,60 @@ const ProjectFallbackPreview: React.FC<{ project: ProjectItem }> = ({
   </div>
 );
 
-export const ProjectCard: React.FC<ProjectCardProps> = ({ project, index }) => {
+function getResponsiveProjectSrcSet(src?: string): string | undefined {
+  if (!src) return undefined;
+  if (
+    src === '/assets/projects/crimpston.webp' ||
+    src === '/assets/projects/happiee-cakez.webp' ||
+    src === '/assets/projects/lachimolala.webp'
+  ) {
+    const base = src.replace(/\.webp$/, '');
+    return `${base}-480w.webp 480w, ${src} 800w`;
+  }
+  return undefined;
+}
+
+export const ProjectCard: React.FC<ProjectCardProps> = React.memo(({ project, index }) => {
   const [imgError, setImgError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
   const showImage = Boolean(project.image && !imgError);
+  const srcSet = showImage ? getResponsiveProjectSrcSet(project.image) : undefined;
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 26 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.65, delay: index * 0.11, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.38, delay: Math.min(index * 0.05, 0.15), ease: [0.22, 1, 0.36, 1] }}
       className="group flex flex-col justify-between rounded-2xl border border-white/[0.12] bg-[#0e0e0e] p-4 transition-all duration-300 hover:-translate-y-1 hover:border-white/30 hover:bg-[#121212]"
     >
       <div>
         {/* 16:10 Project Preview */}
         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.1] bg-[#141414]">
           {showImage ? (
-            <img
-              src={project.image}
-              alt={`${project.title} preview`}
-              onError={() => setImgError(true)}
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-            />
+            <>
+              {!imgLoaded && (
+                <div
+                  aria-hidden="true"
+                  className="skeleton-shimmer absolute inset-0 bg-[#141414]"
+                />
+              )}
+              <img
+                src={project.image}
+                srcSet={srcSet}
+                sizes={srcSet ? '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw' : undefined}
+                alt={`${project.title} preview`}
+                width={800}
+                height={500}
+                loading="lazy"
+                decoding="async"
+                onLoad={() => setImgLoaded(true)}
+                onError={() => setImgError(true)}
+                className={`h-full w-full object-cover object-center transition-[transform,opacity] duration-500 ease-out group-hover:scale-[1.04] ${
+                  imgLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            </>
           ) : (
             <div className="h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.03]">
               <ProjectFallbackPreview project={project} />
@@ -125,4 +157,4 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, index }) => {
       </div>
     </motion.article>
   );
-};
+});

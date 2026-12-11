@@ -39,6 +39,35 @@
   animation: spinSlow 60s linear infinite;
 }
 
+@keyframes patternDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-24px, -24px, 0);
+  }
+}
+
+@keyframes ambientBreathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pattern-drift {
+  animation: patternDrift 36s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ambient-breathe {
+  animation: ambientBreathe 14s ease-in-out infinite;
+}
+
 @keyframes skeletonShimmer {
   0% {
     transform: translateX(-100%);

@@ -9,7 +9,7 @@ interface TimelineItemProps {
   index: number;
 }
 
-export const TimelineItem: React.FC<TimelineItemProps> = ({ item, index }) => {
+export const TimelineItem: React.FC<TimelineItemProps> = React.memo(({ item, index }) => {
   const renderIcon = () => {
     if (item.iconType === 'briefcase') {
       return <Briefcase size={20} strokeWidth={1.6} className="text-white" />;
@@ -24,12 +24,12 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({ item, index }) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 26 }}
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.16 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{
-        duration: 0.65,
-        delay: 0.08 + index * 0.12,
+        duration: 0.4,
+        delay: Math.min(index * 0.06, 0.18),
         ease: [0.22, 1, 0.36, 1],
       }}
       className="relative grid grid-cols-[24px_1fr] items-start gap-4 md:grid-cols-[160px_48px_1fr] md:items-center md:gap-0"
@@ -44,10 +44,10 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({ item, index }) => {
       {/* CENTER (or MOBILE LEFT): Circular Timeline Indicator */}
       <div className="relative z-10 flex justify-center pt-5 md:pt-0">
         <motion.span
-          initial={{ scale: 0.5, opacity: 0 }}
+          initial={{ scale: 0.7, opacity: 0 }}
           whileInView={{ scale: 1, opacity: 1 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.35, delay: 0.12 + index * 0.1 }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.3, delay: Math.min(index * 0.05, 0.15) }}
           className="flex h-3 w-3 items-center justify-center rounded-full bg-white ring-4 ring-white/15 shadow-[0_0_14px_rgba(255,255,255,0.55)]"
         />
       </div>
@@ -68,9 +68,7 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({ item, index }) => {
           }}
           style={{
             background:
-              'linear-gradient(135deg, rgba(26, 26, 26, 0.72) 0%, rgba(10, 10, 10, 0.85) 100%)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
+              'linear-gradient(135deg, rgba(22, 22, 22, 0.92) 0%, rgba(10, 10, 10, 0.96) 100%)',
           }}
           className="group relative flex flex-col gap-4 rounded-[18px] border border-white/[0.14] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/35 sm:flex-row sm:items-center sm:gap-6 sm:p-6 lg:p-7"
         >
@@ -107,4 +105,4 @@ export const TimelineItem: React.FC<TimelineItemProps> = ({ item, index }) => {
       </div>
     </motion.div>
   );
-};
+});
