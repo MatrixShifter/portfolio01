@@ -1,156 +1,228 @@
-# Hey, I'm Vinoth 👋
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    ANIMATED HERO                           -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 
-<!-- Animated header -->
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:050505,50:101827,100:1677FF&text=VINOTH%20V&fontColor=FFFFFF&fontSize=65&fontAlignY=38&desc=Developer%20%7C%20Entrepreneur%20%7C%20Product%20Builder&descAlignY=58&descSize=18&animation=fadeIn" width="100%" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:020617,40:0F172A,100:0369A1&height=230&section=header&text=VINOTH%20V&fontSize=72&fontColor=FFFFFF&fontAlignY=38&desc=DEVELOPER%20%7C%20ENTREPRENEUR%20%7C%20PRODUCT%20BUILDER&descSize=16&descAlignY=58&animation=fadeIn" />
 
-<a href="https://git.io/typing-svg">
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=21&duration=3000&pause=1000&color=38BDF8&center=true&vCenter=true&width=700&lines=Building+products+that+solve+real+problems.;Turning+ideas+into+working+software.;Exploring+AI%2C+engineering+%26+entrepreneurship.;Learning.+Building.+Improving.+Every+day." alt="Typing SVG" />
-</a>
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=22&duration=2500&pause=800&color=38BDF8&center=true&vCenter=true&width=800&height=55&lines=I+build+digital+products.;I+turn+ideas+into+real+applications.;I+love+solving+real-world+problems.;Always+learning.+Always+building." />
 
 <br/>
 
-<img src="https://komarev.com/ghpvc/?username=MatrixShifter&style=for-the-badge&color=1677FF&label=PROFILE+VIEWS" />
+<a href="https://github.com/MatrixShifter">
+<img src="https://img.shields.io/badge/GitHub-MatrixShifter-111827?style=for-the-badge&logo=github&logoColor=white" />
+</a>
+<a href="https://leetcode.com/u/vinoth-2007/">
+<img src="https://img.shields.io/badge/LeetCode-Problem%20Solver-FFA116?style=for-the-badge&logo=leetcode&logoColor=white" />
+</a>
+
+<br/><br/>
+
+<img src="https://komarev.com/ghpvc/?username=MatrixShifter&style=for-the-badge&color=0EA5E9&label=PROFILE+VIEWS" />
 
 </div>
 
----
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                      ABOUT ME                              -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 
-## ⚡ About Me
+<h2 align="center">⚡ ABOUT ME</h2>
+
+<img align="right" width="270" src="https://media.giphy.com/media/SWoSkN6DxTszqIKEqv/giphy.gif" />
 
 ```yaml
 name: Vinoth V
-role: Developer | Entrepreneur | Product Builder
+role: Developer & Product Builder
 education: BE Computer Science Engineering
 location: India
 
-currently:
-  - Building digital products
-  - Developing real-world web applications
-  - Practicing Data Structures & Algorithms
-  - Exploring AI / ML and Generative AI
+currently_building:
+  - Digital products
+  - Real-world web applications
+  - Business management solutions
+
+currently_learning:
+  - Data Structures & Algorithms
+  - Artificial Intelligence
+  - Machine Learning
+  - System Design
 
 interests:
   - Product Development
-  - Full Stack Engineering
-  - Artificial Intelligence
-  - Business & Entrepreneurship
+  - Entrepreneurship
+  - Software Engineering
 
-mindset: "Build. Learn. Improve. Repeat."
+philosophy: "Build things that matter."
 ```
 
-I enjoy turning ideas into practical digital products. My focus is on building useful applications, solving real-world problems and continuously improving my engineering skills.
+<br clear="right"/>
 
-## 🛠️ Tech Stack
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                      TECH STACK                             -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">⚙️ TECHNOLOGY UNIVERSE</h2>
 
 <div align="center">
 
-### Languages
-<img src="https://skillicons.dev/icons?i=python,java,c,js,ts" />
+<h3>💻 Programming Languages</h3>
 
-### Frontend
-<img src="https://skillicons.dev/icons?i=html,css,react,vite,tailwind,bootstrap" />
+<img src="https://skillicons.dev/icons?i=python,java,c,js,ts&theme=dark" />
 
-### Backend & Database
-<img src="https://skillicons.dev/icons?i=nodejs,django,supabase,postgres" />
+<h3>🎨 Frontend Development</h3>
 
-### Tools & Platforms
-<img src="https://skillicons.dev/icons?i=git,github,vscode,figma,vercel,netlify" />
+<img src="https://skillicons.dev/icons?i=html,css,react,vite,tailwind,bootstrap&theme=dark" />
+
+<h3>🧠 Backend & Database</h3>
+
+<img src="https://skillicons.dev/icons?i=nodejs,django,supabase,postgres&theme=dark" />
+
+<h3>🛠️ Tools & Platforms</h3>
+
+<img src="https://skillicons.dev/icons?i=git,github,vscode,figma,vercel,netlify&theme=dark" />
 
 </div>
 
-## 🚀 Featured Projects
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                      PROJECTS                               -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">🚀 THINGS I'VE BUILT</h2>
+
+<div align="center">
 
 <table>
 <tr>
-<td width="50%">
+<td width="50%" align="center">
 
 ### 🌍 TripHubz
+
 **Smart Budget Travel Planner**
 
-A travel planning concept focused on budget-conscious travellers, local experiences and smarter trip discovery.
+Plan budget-friendly trips, discover local experiences and connect with local travel services.
 
-**Focus:** Travel technology · Product development
+`Product Development` `Travel Tech`
 
 </td>
-<td width="50%">
+<td width="50%" align="center">
 
 ### 📊 RTR Management
+
 **Wholesale Management System**
 
-A management application focused on stock tracking, shop-wise records, payments and reporting.
+Manage inventory, shop-wise stock, payments and business reports.
 
-**Focus:** Business software · Data management
+`React` `TypeScript` `Supabase`
 
 </td>
 </tr>
 <tr>
-<td width="50%">
+<td width="50%" align="center">
 
 ### 🍰 Happiee-Cakez
-**Cake Shop Website**
 
-An e-commerce experience for showcasing cake products and managing customer interactions.
+**Cake Shop Digital Experience**
 
-**Focus:** Web development · UI/UX
+An online product showcase and customer experience for a cake business.
+
+`Web Development` `UI/UX`
 
 </td>
-<td width="50%">
+<td width="50%" align="center">
 
-### 💻 Crimpston
+### 💎 Crimpston
+
 **Digital Product & Web Development**
 
 Building digital experiences and software solutions for businesses.
 
-**Focus:** Entrepreneurship · Product building
+`Entrepreneurship` `Product Building`
 
 </td>
 </tr>
 </table>
 
-## 📈 GitHub Statistics
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    GITHUB ANALYTICS                         -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">📊 GITHUB ANALYTICS</h2>
 
 <div align="center">
 
-<img height="170" src="https://github-readme-stats.vercel.app/api?username=MatrixShifter&show_icons=true&theme=transparent&hide_border=true&title_color=38BDF8&icon_color=38BDF8&text_color=CBD5E1&rank_icon=github" />
+<img width="49%" src="https://github-readme-stats.vercel.app/api?username=MatrixShifter&show_icons=true&hide_border=true&bg_color=020617&title_color=38BDF8&icon_color=38BDF8&text_color=E2E8F0&rank_icon=github" />
 
-<img height="170" src="https://github-readme-stats.vercel.app/api/top-langs/?username=MatrixShifter&layout=compact&theme=transparent&hide_border=true&title_color=38BDF8&text_color=CBD5E1" />
+<img width="49%" src="https://github-readme-stats.vercel.app/api/top-langs/?username=MatrixShifter&layout=compact&hide_border=true&bg_color=020617&title_color=38BDF8&text_color=E2E8F0" />
 
-<br/>
+<br/><br/>
 
-<img src="https://streak-stats.demolab.com?user=MatrixShifter&theme=transparent&hide_border=true&ring=38BDF8&fire=38BDF8&currStreakLabel=38BDF8" width="65%" />
+<img width="70%" src="https://streak-stats.demolab.com?user=MatrixShifter&hide_border=true&background=020617&ring=38BDF8&fire=38BDF8&currStreakLabel=38BDF8&sideLabels=CBD5E1&dates=94A3B8" />
 
 </div>
 
-## 🧠 Problem Solving
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    CONTRIBUTION SNAKE                       -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">🐍 CONTRIBUTION JOURNEY</h2>
+
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/MatrixShifter/MatrixShifter/output/github-contribution-grid-snake-dark.svg" width="100%" alt="GitHub contribution snake animation" />
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    LEETCODE                                 -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">🧩 PROBLEM SOLVING</h2>
 
 <div align="center">
 
 <a href="https://leetcode.com/u/vinoth-2007/">
+
 <img src="https://img.shields.io/badge/LeetCode-vinoth--2007-FFA116?style=for-the-badge&logo=leetcode&logoColor=white" />
+
 </a>
 
 <br/><br/>
 
-**Consistency over perfection. Every problem is an opportunity to improve.**
+**One problem at a time. One step closer to mastery.**
 
 </div>
 
-## 🎯 Current Focus
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    CURRENT FOCUS                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
 
-- Building and improving real-world products.
-- Strengthening Data Structures & Algorithms.
-- Learning AI, Machine Learning and Generative AI.
-- Improving software architecture and UI/UX.
-- Understanding business, sales and entrepreneurship.
+<h2 align="center">🎯 CURRENTLY FOCUSED ON</h2>
 
-## 🤝 Let's Connect
+<div align="center">
+
+| Area | Focus |
+|:---:|:---|
+| 💻 | Building production-ready applications |
+| 🧠 | Strengthening DSA and problem solving |
+| 🤖 | Exploring AI / ML and Generative AI |
+| 🚀 | Building useful digital products |
+| 📈 | Learning business, sales and marketing |
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!--                    CONNECT                                  -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<h2 align="center">🌐 LET'S CONNECT</h2>
 
 <div align="center">
 
 <a href="https://github.com/MatrixShifter">
-<img src="https://img.shields.io/badge/GitHub-000000?style=for-the-badge&logo=github&logoColor=white" />
+<img src="https://img.shields.io/badge/GitHub-020617?style=for-the-badge&logo=github&logoColor=white" />
 </a>
 
 <a href="https://leetcode.com/u/vinoth-2007/">
@@ -163,12 +235,12 @@ Building digital experiences and software solutions for businesses.
 
 </div>
 
----
+<br/>
 
 <div align="center">
 
-### "Don't just write code. Build things that matter."
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=19&duration=3000&pause=1000&color=38BDF8&center=true&vCenter=true&width=600&lines=Dream+big.+Build+smart.;Code+is+just+the+beginning.;Make+something+meaningful." />
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:1677FF,100:050505&height=100&section=footer" width="100%" />
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0369A1,50:0F172A,100:020617&height=120&section=footer" />
 
 </div>
