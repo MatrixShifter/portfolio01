@@ -581,9 +581,18 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({
           ogImg.setAttribute('content', nextSite.og_image_url);
         }
         if (nextSite.favicon_url) {
-          document
-            .querySelector('link[rel="icon"]')
-            ?.setAttribute('href', nextSite.favicon_url);
+          const customFavicon = nextSite.favicon_url.trim();
+          const iconLinks = document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]');
+          iconLinks.forEach((link, idx) => {
+            if (idx === 0) {
+              link.setAttribute('href', customFavicon);
+              if (!customFavicon.toLowerCase().includes('.svg')) {
+                link.removeAttribute('type');
+              }
+            } else {
+              link.remove();
+            }
+          });
         }
       }
     } catch {
